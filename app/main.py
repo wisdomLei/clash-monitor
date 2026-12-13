@@ -19,6 +19,8 @@ from fastapi import FastAPI, Form, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from proxy_filter import should_record
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
 TZ = ZoneInfo("Asia/Shanghai")
@@ -27,6 +29,8 @@ MIHOMO_SECRET = os.environ.get("MIHOMO_SECRET", "")
 DB_PATH = os.environ.get("DB_PATH", "/data/monitor.db")
 POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", "30"))
 RAW_RETENTION_DAYS = int(os.environ.get("RAW_RETENTION_DAYS", "30"))
+# Samples only cover proxied traffic by default; set to 1 to also record DIRECT.
+RECORD_DIRECT = os.environ.get("RECORD_DIRECT", "0").strip().lower() in ("1", "true", "yes", "on")
 
 RANGES = {"today": "今天", "yesterday": "昨天", "7d": "近 7 天", "30d": "近 30 天"}
 RANGE_COLUMNS = {
@@ -351,6 +355,10 @@ class Poller(threading.Thread):
                 host = (md.get("host") or "").strip() or (md.get("destinationIP") or "").strip() or "unknown"
                 chains = c.get("chains") or []
                 chain = " > ".join(chains) if isinstance(chains, list) else str(chains)
+                if not should_record(chain, RECORD_DIRECT):
+                    # DIRECT (or missing chains) never used a proxy node, so it
+                    # is left out of the per-device/per-domain traffic totals.
+                    continue
                 rows.append((
                     now,
                     src,
