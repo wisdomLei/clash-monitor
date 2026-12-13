@@ -1,0 +1,30 @@
+services:
+  monitor:
+    build:
+      context: .
+    image: clash-monitor:poc
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      DB_PATH: /data/monitor.db
+      MIHOMO_API: ${MIHOMO_API:-http://127.0.0.1:9090}
+      POLL_INTERVAL: "30"
+      RAW_RETENTION_DAYS: "30"
+    env_file:
+      - .env
+    volumes:
+      - ${CLASH_DATA_DIR:-./data}:/data
+    networks:
+      - dokploy-network
+      - default
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  dokploy-network:
+    external: true

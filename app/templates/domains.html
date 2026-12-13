@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "charts.html" import hbars, legend, note %}
+{% block title %}域名榜 · Clash 流量监控{% endblock %}
+{% block content %}
+{% include "range_tabs.html" %}
+<div class="summary">
+  <div class="stat"><div class="k">{{ ranges_label }} 上传</div><div class="v">{{ tot.up|bytes }}</div></div>
+  <div class="stat"><div class="k">{{ ranges_label }} 下载</div><div class="v">{{ tot.down|bytes }}</div></div>
+</div>
+<div class="card">
+  <h2>域名 Top 10（{{ ranges_label }}）</h2>
+  {{ legend() }}
+  {{ hbars(host_chart) }}
+  {{ note() }}
+</div>
+<div class="card">
+  <h2>全局域名 Top 100（{{ ranges_label }}）</h2>
+  <div class="tablewrap"><table>
+    <thead>
+      <tr><th>#</th><th>域名 / 目标</th><th class="num col-hide-sm">设备数</th>
+          <th class="num">{{ up_label }}</th><th class="num">{{ down_label }}</th>
+          <th class="num">合计</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td><a href="/host/{{ r.host|urlencode }}?range={{ rng }}">{{ r.host }}</a>
+          {% if r.host and r.host[0].isdigit() %}<span class="badge">IP</span>{% endif %}</td>
+        <td class="num col-hide-sm">{{ r.devs }}</td>
+        <td class="num">{{ r.up|bytes }}</td>
+        <td class="num">{{ r.down|bytes }}</td>
+        <td class="num">{{ (r.up + r.down)|bytes }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">还没有数据，等 30 秒后的第一次采样。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "charts.html" import hbars, vbars, legend, note %}
+{% block title %}设备总览 · Clash 流量监控{% endblock %}
+{% block content %}
+{% include "range_tabs.html" %}
+<div class="summary">
+  <div class="stat"><div class="k">{{ ranges_label }} 上传</div><div class="v">{{ totals.up|bytes }}</div></div>
+  <div class="stat"><div class="k">{{ ranges_label }} 下载</div><div class="v">{{ totals.down|bytes }}</div></div>
+  <div class="stat"><div class="k">设备数</div><div class="v">{{ devices|length }}</div></div>
+</div>
+<div class="card">
+  <h2>{{ ranges_label }}各设备用量（下载 + 上传）</h2>
+  {{ legend() }}
+  {{ hbars(dev_chart) }}
+  {{ note() }}
+</div>
+<div class="card">
+  <h2>每日流量趋势（近 {{ trend_days }} 天）</h2>
+  {{ legend() }}
+  {{ vbars(trend) }}
+  {{ note() }}
+</div>
+<div class="card">
+  <h2>设备总览</h2>
+  <div class="tablewrap"><table>
+    <thead>
+      <tr>
+        <th>设备 IP</th><th>别名</th>
+        <th class="num">{{ up_label }}</th><th class="num">{{ down_label }}</th>
+        <th class="num col-hide-sm">近 7 天合计</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for d in devices %}
+      <tr>
+        <td><a href="/device/{{ d.ip }}?range={{ rng }}">{{ d.ip }}</a></td>
+        <td class="alias">{% if d.alias %}{{ d.alias }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num">{{ d.up|bytes }}</td>
+        <td class="num">{{ d.down|bytes }}</td>
+        <td class="num col-hide-sm">{{ (d.week_up + d.week_down)|bytes }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">还没有数据，等 30 秒后的第一次采样。</td></tr>
+    {% endfor %}
+    </tbody>
+    {% if devices %}
+    <tfoot>
+      <tr>
+        <td colspan="2">合计</td>
+        <td class="num">{{ totals.up|bytes }}</td>
+        <td class="num">{{ totals.down|bytes }}</td>
+        <td class="num col-hide-sm">{{ (totals.week_up + totals.week_down)|bytes }}</td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table></div>
+  <p class="small muted" style="margin:12px 0 0">点 IP 查看该设备的域名 Top 50，并可设置别名。</p>
+</div>
+{% endblock %}

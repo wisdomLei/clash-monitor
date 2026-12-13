@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ host }} · Clash 流量监控{% endblock %}
+{% block content %}
+{% include "range_tabs.html" %}
+<div class="summary">
+  <div class="stat"><div class="k">{{ ranges_label }} 上传</div><div class="v">{{ tot.up|bytes }}</div></div>
+  <div class="stat"><div class="k">{{ ranges_label }} 下载</div><div class="v">{{ tot.down|bytes }}</div></div>
+  <div class="stat"><div class="k">{{ ranges_label }} 合计</div><div class="v">{{ (tot.up + tot.down)|bytes }}</div></div>
+</div>
+<div class="card">
+  <h2>{{ host }}{% if host and host[0].isdigit() %}<span class="badge">按 IP 兜底</span>{% endif %}</h2>
+  <p class="small muted" style="margin:0">最近 30 天每日趋势（橙=上传，绿=下载）</p>
+  <div class="bars">
+    {% for b in bars %}
+    <div class="bcol" title="{{ b.day }} · ↑{{ b.up|bytes }} · ↓{{ b.down|bytes }}">
+      <div class="u" style="height:{{ b.up_pct }}%"></div>
+      <div class="d" style="height:{{ b.down_pct }}%"></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="blabels">
+    {% for b in bars %}<span>{{ b.day[5:] }}</span>{% endfor %}
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--up)"></i>上传</span>
+    <span><i style="background:var(--down)"></i>下载</span>
+  </div>
+</div>
+<div class="card">
+  <h2>按设备拆分（{{ ranges_label }}）</h2>
+  <div class="tablewrap"><table>
+    <thead>
+      <tr><th>设备</th><th class="num">{{ up_label }}</th><th class="num">{{ down_label }}</th><th class="num">合计</th></tr>
+    </thead>
+    <tbody>
+    {% for r in per_dev %}
+      <tr>
+        <td><a href="/device/{{ r.ip }}?range={{ rng }}">{{ r.ip }}</a>
+          {% if aliases.get(r.ip) %}<span class="alias">（{{ aliases.get(r.ip) }}）</span>{% endif %}</td>
+        <td class="num">{{ r.up|bytes }}</td>
+        <td class="num">{{ r.down|bytes }}</td>
+        <td class="num">{{ (r.up + r.down)|bytes }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">这个时间段内没有该域名的采样。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<p><a href="/?range={{ rng }}">← 返回设备总览</a> · <a href="/domains?range={{ rng }}">域名榜</a></p>
+{% endblock %}

@@ -1,0 +1,63 @@
+{# Server-rendered inline SVG charts. No JS, no CDN, no build step. #}
+
+{% macro legend() %}
+<div class="legend">
+  <span><i style="background:#4C8DFF"></i>下载</span>
+  <span><i style="background:#22C55E"></i>上传</span>
+</div>
+{% endmacro %}
+
+{# Horizontal stacked bars. chart = h_chart(...) with .rows #}
+{% macro hbars(chart) %}
+{% if chart.rows %}
+<div class="hbars" role="img" aria-label="各项目流量条形图">
+  {% for r in chart.rows %}
+  <div class="hrow">
+    <span class="hlbl" title="{{ r.full }}">{{ r.label }}</span>
+    <div class="htrack">
+      <svg class="hsg" width="100%" height="16" preserveAspectRatio="none">
+        <rect class="c-down" x="0" y="0" width="{{ r.down_pct }}%" height="100%"><title>{{ r.full }} · 下载 {{ r.down|bytes }}</title></rect>
+        <rect class="c-up" x="{{ r.down_pct }}%" y="0" width="{{ r.up_pct }}%" height="100%"><title>{{ r.full }} · 上传 {{ r.up|bytes }}</title></rect>
+      </svg>
+    </div>
+    <span class="hval">{{ r.total|bytes }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="muted small">这个时间段内还没有数据。</p>
+{% endif %}
+{% endmacro %}
+
+{# Vertical stacked daily bars. chart = v_chart(series) with .bars and .ticks #}
+{% macro vbars(chart) %}
+<div class="vwrap">
+  <div class="vy">
+    {% for t in chart.ticks %}<span style="bottom:{{ t.pct }}%">{{ t.label }}</span>{% endfor %}
+  </div>
+  <div class="vmain">
+    <div class="vplot">
+      <svg class="vsg" width="100%" height="100%" preserveAspectRatio="none" role="img" aria-label="每日流量趋势柱状图">
+        {% for t in chart.ticks if t.pct > 0 and t.pct < 100 %}
+        <line class="c-grid" x1="0" y1="{{ 100 - t.pct }}%" x2="100%" y2="{{ 100 - t.pct }}%" vector-effect="non-scaling-stroke"/>
+        {% endfor %}
+        {% for b in chart.bars %}
+        <g>
+          <rect class="c-down" x="{{ b.x }}%" y="{{ b.down_y }}%" width="{{ b.w }}%" height="{{ b.down_h }}%"><title>{{ b.day }} · 下载 {{ b.down|bytes }}</title></rect>
+          <rect class="c-up" x="{{ b.x }}%" y="{{ b.up_y }}%" width="{{ b.w }}%" height="{{ b.up_h }}%"><title>{{ b.day }} · 上传 {{ b.up|bytes }}</title></rect>
+        </g>
+        {% endfor %}
+      </svg>
+    </div>
+    <div class="vxax">
+      {% for b in chart.bars if b.show %}
+      <span class="vxl{% if b.cx < 8 %} vxl-first{% elif b.cx > 92 %} vxl-last{% endif %}" style="left:{{ b.cx }}%">{{ b.xlabel }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro note() %}
+<p class="chart-note">采样间隔 30 秒，生命周期短（&lt;30s）的连接可能漏计。悬停柱子可看具体数值。</p>
+{% endmacro %}

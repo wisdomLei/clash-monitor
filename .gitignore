@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# runtime data (SQLite + WAL)
+data/
+
+# python
+__pycache__/
+*.pyc
+
+# misc
+*.db
+*.db-wal
+*.db-shm
+*.bak
+.DS_Store

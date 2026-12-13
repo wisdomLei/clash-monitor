@@ -1,0 +1,5 @@
+<div class="tabs">
+  {% for key, label in ranges.items() %}
+    <a class="{% if rng == key %}active{% endif %}" href="{{ base_url }}?range={{ key }}">{{ label }}</a>
+  {% endfor %}
+</div>

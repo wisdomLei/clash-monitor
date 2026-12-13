@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "charts.html" import hbars, vbars, legend, note %}
+{% block title %}{{ ip }} · Clash 流量监控{% endblock %}
+{% block content %}
+{% include "range_tabs.html" %}
+<div class="summary">
+  <div class="stat"><div class="k">{{ ranges_label }} 上传</div><div class="v">{{ tot.up|bytes }}</div></div>
+  <div class="stat"><div class="k">{{ ranges_label }} 下载</div><div class="v">{{ tot.down|bytes }}</div></div>
+  <div class="stat"><div class="k">域名数（区间）</div><div class="v">{{ rows|length }}</div></div>
+</div>
+<div class="card">
+  <h2>设备 {{ ip }}</h2>
+  <p class="small muted" style="margin:0">
+    {% if dev and dev.last_seen %}最后活跃：{{ dev.last_seen }}
+      {% if dev.mac %} · MAC：{{ dev.mac }}{% endif %}
+    {% else %}暂无活跃记录{% endif %}
+  </p>
+  <form class="inline" method="post" action="/device/{{ ip }}/alias">
+    <input type="text" name="alias" placeholder="给这台设备起个名字，如：主人的手机"
+           value="{{ dev.alias if dev and dev.alias else '' }}" maxlength="64">
+    <button type="submit">保存别名</button>
+  </form>
+</div>
+<div class="card">
+  <h2>近 {{ trend_days }} 天每日流量</h2>
+  {{ legend() }}
+  {{ vbars(trend) }}
+  {{ note() }}
+</div>
+<div class="card">
+  <h2>域名 Top 10（{{ ranges_label }}）</h2>
+  {{ legend() }}
+  {{ hbars(host_chart) }}
+  {{ note() }}
+</div>
+<div class="card">
+  <h2>按域名 Top 50（{{ ranges_label }}）</h2>
+  <div class="tablewrap"><table>
+    <thead>
+      <tr><th>#</th><th>域名 / 目标</th>
+          <th class="num">{{ up_label }}</th><th class="num">{{ down_label }}</th>
+          <th class="num">合计</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td><a href="/host/{{ r.host|urlencode }}?range={{ rng }}">{{ r.host }}</a>
+          {% if r.host and r.host[0].isdigit() %}<span class="badge">IP</span>{% endif %}</td>
+        <td class="num">{{ r.up|bytes }}</td>
+        <td class="num">{{ r.down|bytes }}</td>
+        <td class="num">{{ (r.up + r.down)|bytes }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">该设备在这个时间段内没有采样。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<p><a href="/?range={{ rng }}">← 返回设备总览</a></p>
+{% endblock %}
